@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { styled } from '@mui/material/styles'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { matchPath, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import DashboardAppBar from './DashboardAppBar'
 import SideDrawer from './SideDrawer'
 import GradeDistribution from './GradeDistribution'
@@ -12,6 +12,7 @@ import { isObjectEmpty } from '../util/object'
 import { useCourseInfo } from '../service/api'
 import WarningBanner from '../components/WarningBanner'
 import { isTeacherOrAdmin } from '../util/roles'
+import routes from '../routes/routes'
 import { CardMedia, Card } from '@mui/material'
 
 const PREFIX = 'Course'
@@ -42,35 +43,20 @@ const Root = styled('div')((
 function Course (props) {
   const { courseId, user } = props
   const { pathname } = useLocation()
+  const { courseId: routeCourseId } = useParams()
   const [loaded, error, courseInfo] = useCourseInfo(courseId)
   const [sideDrawerState, setSideDrawerState] = useState(false)
   const menuButtonRef = useRef(null)
   const contentRef = useRef(null)
   const drawerNavigationRef = useRef(false)
-  const route = pathname.split('/').filter(Boolean).pop()
-
   const matchingCourses = user.relatedCourses.length > 0 ? user.relatedCourses.filter(c => c.course_id === props.courseId) : undefined
   const enrollmentTypes = matchingCourses && matchingCourses.length === 1 ? matchingCourses[0].enrollment_types : []
 
-  // A view's title is only shown when the user can actually see that view:
-  // the view is enabled for the course, or the user is a teacher/admin (who
-  // sees disabled views in preview mode). Students must not see the title of a
-  // disabled view.
-  const routeViewCode = { grades: 'gd', assignments: 'ap', resources: 'ra' }[route]
-  const viewVisibleToUser = routeViewCode
-    ? Boolean(courseInfo && courseInfo.course_view_options && courseInfo.course_view_options[routeViewCode]) ||
-      isTeacherOrAdmin(user.admin, enrollmentTypes)
-    : false
-  const viewTitle = viewVisibleToUser
-    ? {
-        grades: 'Grade Distribution',
-        assignments: 'Assignment Planning',
-        resources: 'Resources Accessed'
-      }[route]
-    : undefined
-  const pageTitle = viewTitle
-    ? `${viewTitle} | My Learning Analytics`
-    : courseInfo && courseInfo.name
+  const visibleViews = routes(routeCourseId ?? courseId, courseInfo?.course_view_options ?? {}, !isTeacherOrAdmin(user.admin, enrollmentTypes))
+  const currentView = visibleViews.find(view => matchPath(view.path, pathname))
+  const pageTitle = currentView && courseInfo?.course_data_loaded !== 0
+    ? `${currentView.title} | My Learning Analytics`
+    : courseInfo?.name
       ? `${courseInfo.name} | My Learning Analytics`
       : 'My Learning Analytics'
   const title = <title>{pageTitle}</title>
