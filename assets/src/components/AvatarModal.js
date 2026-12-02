@@ -13,7 +13,7 @@ import ListItemText from '@mui/material/ListItemText'
 import DialogTitle from '@mui/material/DialogTitle'
 import Dialog from '@mui/material/Dialog'
 import LogoutIcon from '@mui/icons-material/ExitToApp'
-import HelpIcon from '@mui/icons-material/HelpOutlined'
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined'
 import Lock from '@mui/icons-material/Lock'
 import Launch from '@mui/icons-material/Launch'
 import { viewHelpURLs } from '../globals'
@@ -159,7 +159,7 @@ function AvatarModal (props) {
             <Link style={{ textDecoration: 'none' }} href={helpURL} target='_blank' rel='noopener noreferrer'>
               <ListItemButton>
                 <ListItemIcon>
-                  <HelpIcon />
+                  <HelpOutlineIcon />
                 </ListItemIcon>
                 <ListItemText inset primary='Help' className={classes.text} />
               </ListItemButton>
