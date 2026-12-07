@@ -1,6 +1,6 @@
-import React, { useState } from 'react'
+import { useState, useRef } from 'react'
 import { styled } from '@mui/material/styles'
-import { Route, Routes } from 'react-router-dom'
+import { matchPath, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import DashboardAppBar from './DashboardAppBar'
 import SideDrawer from './SideDrawer'
 import GradeDistribution from './GradeDistribution'
@@ -11,8 +11,9 @@ import Spinner from '../components/Spinner'
 import { isObjectEmpty } from '../util/object'
 import { useCourseInfo } from '../service/api'
 import WarningBanner from '../components/WarningBanner'
+import { isTeacherOrAdmin } from '../util/roles'
+import routes from '../routes/routes'
 import { CardMedia, Card } from '@mui/material'
-import { Helmet } from 'react-helmet'
 
 const PREFIX = 'Course'
 
@@ -21,7 +22,6 @@ const classes = {
   notLoadedMedia: `${PREFIX}-notLoadedMedia`
 }
 
-// TODO jss-to-styled codemod: The Fragment root was replaced by div. Change the tag if needed.
 const Root = styled('div')((
   {
     theme
@@ -42,47 +42,95 @@ const Root = styled('div')((
 
 function Course (props) {
   const { courseId, user } = props
+  const { pathname } = useLocation()
+  const { courseId: routeCourseId } = useParams()
   const [loaded, error, courseInfo] = useCourseInfo(courseId)
   const [sideDrawerState, setSideDrawerState] = useState(false)
-
+  const menuButtonRef = useRef(null)
+  const contentRef = useRef(null)
+  const drawerNavigationRef = useRef(false)
   const matchingCourses = user.relatedCourses.length > 0 ? user.relatedCourses.filter(c => c.course_id === props.courseId) : undefined
   const enrollmentTypes = matchingCourses && matchingCourses.length === 1 ? matchingCourses[0].enrollment_types : []
 
-  const toggleDrawer = open => event => {
+  const visibleViews = routes(routeCourseId ?? courseId, courseInfo?.course_view_options ?? {}, !isTeacherOrAdmin(user.admin, enrollmentTypes))
+  const currentView = visibleViews.find(view => matchPath(view.path, pathname))
+  const pageTitle = currentView && courseInfo?.course_data_loaded !== 0
+    ? `${currentView.title} | My Learning Analytics`
+    : courseInfo?.name
+      ? `${courseInfo.name} | My Learning Analytics`
+      : 'My Learning Analytics'
+  const title = <title>{pageTitle}</title>
+
+  const toggleDrawer = (open, navigation = false) => event => {
     if (event.type === 'keydown' && (event.key === 'Tab' || event.key === 'Shift')) {
       return
     }
+    // Move focus off the menu button before the Drawer's Modal applies
+    // aria-hidden to the app root, avoiding the "aria-hidden on a focused
+    // ancestor" warning. Focus is restored after the drawer finishes closing.
+    if (open) {
+      menuButtonRef.current?.blur()
+    }
+    drawerNavigationRef.current = !open && navigation
     setSideDrawerState(open)
+  }
+
+  // Wait until the Modal has removed aria-hidden before focusing the destination.
+  const restoreDrawerFocus = () => {
+    if (drawerNavigationRef.current) {
+      contentRef.current?.querySelector('.view-header')?.focus()
+    } else {
+      menuButtonRef.current?.focus()
+    }
   }
 
   if (error.message === '404' || error.message === 'Not Found') {
     return (
-      <WarningBanner>
-        Course {courseId} has not been set up in MyLA. Contact your instructor, who can enable the visualizations by clicking on MyLA in the course navigation.
-      </WarningBanner>
+      <>
+        {title}
+        <WarningBanner>
+          Course {courseId} has not been set up in MyLA. Contact your instructor, who can enable the visualizations by clicking on MyLA in the course navigation.
+        </WarningBanner>
+      </>
     )
   } else if (error.message === '403' || error.message === 'Forbidden') {
     return (
-      <WarningBanner>
-        You do not have access to course {courseId}.
-      </WarningBanner>
+      <>
+        {title}
+        <WarningBanner>
+          You do not have access to course {courseId}.
+        </WarningBanner>
+      </>
     )
   } else if (error) {
-    return (<WarningBanner />)
+    return (
+      <>
+        {title}
+        <WarningBanner />
+      </>
+    )
   }
 
-  if (loaded && isObjectEmpty(courseInfo)) return (<WarningBanner>My Learning Analytics is not enabled for this course.</WarningBanner>)
+  if (loaded && isObjectEmpty(courseInfo)) {
+    return (
+      <>
+        {title}
+        <WarningBanner>My Learning Analytics is not enabled for this course.</WarningBanner>
+      </>
+    )
+  }
 
   const notLoadedAltMessage = 'Mouse running on wheel with text "Course Data Being Processed, Try Back in 24 Hours"'
 
   return (
-    <Root>
+    <Root ref={contentRef}>
+      {title}
       {loaded
         ? (
           <>
-            <Helmet titleTemplate='%s | My Learning Analytics' title={courseInfo.name} />
             <DashboardAppBar
               onMenuBarClick={toggleDrawer}
+              menuButtonRef={menuButtonRef}
               sideDrawerState={sideDrawerState}
               user={user}
               courseName={courseInfo.name}
@@ -90,6 +138,7 @@ function Course (props) {
             />
             <SideDrawer
               toggleDrawer={toggleDrawer}
+              onRestoreFocus={restoreDrawerFocus}
               sideDrawerState={sideDrawerState}
               courseId={courseId}
               courseInfo={courseInfo}
