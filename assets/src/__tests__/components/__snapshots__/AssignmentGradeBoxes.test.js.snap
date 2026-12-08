@@ -28,7 +28,7 @@ exports[`renders correctly 1`] = `
       <input
         aria-invalid={false}
         autoFocus={false}
-        className="MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"
+        className="MuiInputBase-input MuiOutlinedInput-input css-1wz0zhe-MuiInputBase-input-MuiOutlinedInput-input"
         disabled={false}
         id="minimum-goal"
         onAnimationStart={[Function]}
