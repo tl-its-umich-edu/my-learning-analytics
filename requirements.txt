@@ -15,7 +15,7 @@ django-constance[database]==4.5.0
 django-webpack-loader==3.2.4
 
 django-csp==4.0
-django-import-export==4.4.6
+django-import-export==4.4.8
 django-admin-rangefilter==0.15.0
 # Django/Python fontawesome library supporting CSS in UI
 fontawesomefree==6.6.0
@@ -35,9 +35,9 @@ pangres==4.2.1
 
 SQLAlchemy==2.1.10
 mysqlclient==2.3.2
-google-cloud-bigquery[pandas, bqstorage]==3.47.1 
+google-cloud-bigquery[pandas, bqstorage]==3.47.2 
 
-debugpy==1.8.22
+debugpy==1.8.23
 jsonschema==4.26.0
 pinax-eventlog==6.0.0
 pycryptodome==3.24.1
